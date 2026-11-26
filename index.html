@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BlockPacks – Minecraft texture pack finder and editor</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><rect width='16' height='16' fill='%230e1014'/><polygon points='1,1 15,1 1,15' fill='%236fe0d8'/><polygon points='15,1 15,15 1,15' fill='%239b7be0'/><rect x='1' y='1' width='14' height='2' fill='white' fill-opacity='.35'/><rect x='1' y='1' width='2' height='14' fill='white' fill-opacity='.35'/><rect x='1' y='13' width='14' height='2' fill='black' fill-opacity='.35'/><rect x='13' y='1' width='2' height='14' fill='black' fill-opacity='.35'/></svg>">
+<meta name="theme-color" content="#171a1f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#1d2026;--pn:#2b2f38;--rs:#3a404c;--hi:#565e6e;--lo:#13161b;--tx:#eef1f6;--mu:#9aa3b2;--dia:#4fd8d0;--ame:#9b7be0;--hd:'Pixelify Sans',ui-monospace,monospace;--bd:'DM Sans',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.55 var(--bd);background:var(--bg);color:var(--tx);min-height:100vh;background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);background-size:32px 32px}
+button,input,select{font:inherit;color:inherit}
+.bev{background:var(--pn);border:2px solid #0e1014;box-shadow:inset 2px 2px 0 var(--hi),inset -2px -2px 0 var(--lo)}
+.btn{cursor:pointer;background:var(--rs);border:2px solid #0e1014;box-shadow:inset 2px 2px 0 var(--hi),inset -2px -2px 0 var(--lo);padding:6px 14px;font-weight:700;transition:background .12s}
+.btn:hover{background:#4a5262}.btn:active{box-shadow:inset 2px 2px 0 var(--lo),inset -2px -2px 0 var(--hi)}
+.btn.go{background:#2f8f8a}.btn.go:hover{background:#38a8a2}.btn.am{background:#6a4fb0}.btn.am:hover{background:#7d60cc}
+:focus-visible{outline:3px solid var(--dia);outline-offset:2px}
+input,select{background:var(--lo);border:2px solid #0e1014;box-shadow:inset 2px 2px 0 #00000080;padding:6px 10px;min-width:0}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:20px;padding:10px 24px;background:#171a1f;border-bottom:2px solid #0e1014}
+.logo{font:700 24px var(--hd);display:flex;align-items:center;gap:10px}
+.logo i{width:26px;height:26px;background:linear-gradient(135deg,#6fe0d8 0 50%,#9b7be0 50%);box-shadow:inset 3px 3px 0 #ffffff55,inset -3px -3px 0 #00000055;border:2px solid #0e1014}
+nav{display:flex;gap:6px;margin-left:12px}nav .btn[aria-selected=true]{background:var(--ame);box-shadow:inset 2px 2px 0 #c2aef2,inset -2px -2px 0 #4a3586}
+.vpill{margin-left:auto;font:700 15px var(--hd);color:var(--dia)}
+main{max-width:1280px;margin:0 auto;padding:28px 24px 60px}
+h1{font:700 clamp(34px,6vw,60px)/1.05 var(--hd);max-width:16ch}
+.lead{color:var(--mu);max-width:56ch;margin:12px 0 24px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.bar input[type=search]{flex:1 1 260px;font-size:16px;padding:10px 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center}
+.chip{cursor:pointer;padding:4px 12px;background:var(--pn);border:2px solid #0e1014;font-weight:500}
+.chip[aria-pressed=true]{background:var(--rs);box-shadow:inset 0 -3px 0 var(--ame)}
+.chip.main{font:700 17px var(--hd);padding:5px 16px;color:#06201f;background:var(--dia);box-shadow:inset 2px 2px 0 #b4f5f0,inset -2px -2px 0 #1d8f89}
+.chip.main[aria-pressed=false]{opacity:.6}
+.count{margin-left:auto;color:var(--mu)}.count b{color:var(--dia);font-family:var(--hd);font-size:18px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.card{padding:14px;display:flex;flex-direction:column;gap:10px;transition:transform .12s}
+.card:hover{transform:translate(-2px,-2px)}
+.top{display:flex;gap:12px;align-items:center}
+.top img,.top .ph{width:64px;height:64px;image-rendering:pixelated;border:2px solid #0e1014;background:var(--lo);flex:none;object-fit:cover}
+.card h3{font:700 19px/1.15 var(--hd)}.card small{color:var(--mu)}
+.card p{color:#c3cad6;font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:63px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{font-size:12px;padding:0 8px;background:var(--lo);color:var(--mu)}
+.tags .v{color:var(--dia)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;align-items:center}.row .n{margin-left:auto;color:var(--mu);font-size:13px}
+#more{text-align:center;color:var(--mu);padding:28px}
+/* editor */
+#ed{display:grid;grid-template-columns:290px 1fr 210px;gap:14px;align-items:start}
+.pn{padding:14px;display:flex;flex-direction:column;gap:10px}
+.pn h2{font:700 20px var(--hd)}.pn label{font-size:13px;color:var(--mu);display:flex;flex-direction:column;gap:3px}
+#list{max-height:330px;overflow:auto;background:var(--lo);padding:4px}
+#list div{padding:3px 8px;font-size:13px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list div:hover{background:var(--rs)}#list div.on{background:var(--ame)}
+.stage{min-height:560px;display:grid;place-items:center;padding:20px;overflow:auto;position:relative}
+.cw{background:repeating-conic-gradient(#3b414d 0 25%,#2c313a 0 50%) 0 0/16px 16px;border:2px solid #0e1014;line-height:0;position:relative}
+#cv{image-rendering:pixelated;cursor:crosshair;touch-action:none}
+.grid{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(#0006 1px,transparent 1px),linear-gradient(90deg,#0006 1px,transparent 1px)}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tools .btn[aria-pressed=true]{background:var(--ame)}
+.sw{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}.sw button{aspect-ratio:1;border:2px solid #0e1014;cursor:pointer}
+input[type=color]{width:100%;height:38px;padding:2px}
+.empty{text-align:center;color:var(--mu);max-width:40ch;line-height:1.5}.empty b{font:700 22px var(--hd);color:var(--tx);display:block;margin-bottom:6px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:10px 18px;display:none;z-index:9}
+.heart{padding:6px 10px}.heart[aria-pressed=true],.chip.fav[aria-pressed=true]{background:#a8456f}
+#tile{image-rendering:pixelated;width:96px;height:96px;background:var(--lo);border:2px solid #0e1014}
+.tools3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.tools3 .btn{padding:6px 4px;font-size:13px}
+select.more{background:var(--pn);padding:4px 8px}.chips .sep{width:2px;height:22px;background:#0e1014}
+.card h3 a{color:inherit;text-decoration:none}.card h3 a:hover{text-decoration:underline}
+#guide h1{margin-bottom:6px}.gd{max-width:760px;gap:14px}.gd ol{padding-left:22px;display:flex;flex-direction:column;gap:8px}
+.path{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.path code{background:var(--lo);padding:6px 10px;flex:1 1 300px;overflow-wrap:anywhere}
+.gd summary{cursor:pointer;font-weight:700;padding:6px 0}.gd details{border-bottom:2px solid #0e1014}.gd p{color:#c3cad6;padding:0 0 10px}.gd small{color:var(--mu)}
+.ban{width:100%;aspect-ratio:16/9;object-fit:cover;border:2px solid #0e1014;background:var(--lo)}.ban,.top img{cursor:pointer}
+a.btn{text-decoration:none;display:inline-block;color:inherit}
+#dlg{max-width:760px;width:92vw;color:var(--tx);padding:18px;max-height:88vh;overflow:auto}#dlg::backdrop{background:#000a}#dlg>*+*{margin-top:12px}
+.dh{display:flex;justify-content:space-between;gap:12px;align-items:center}.gal{display:flex;gap:8px;overflow-x:auto}.gal img{height:150px;border:2px solid #0e1014}
+#grid.list{grid-template-columns:1fr}#grid.list .card{flex-direction:row;align-items:center;flex-wrap:wrap}#grid.list .ban{display:none}#grid.list .card p{flex:1 1 300px;min-height:0;-webkit-line-clamp:2}#grid.list .top{width:260px}#grid.list .row{margin-top:0}
+#sgrid,#vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:14px}
+.sk{width:128px;height:256px;image-rendering:pixelated;align-self:center;background:var(--lo);border:2px solid #0e1014}
+#skp{image-rendering:pixelated;width:96px;height:192px;background:var(--lo);border:2px solid #0e1014;align-self:center}
+nav{flex-wrap:wrap}
+@media(max-width:960px){#ed{grid-template-columns:1fr}header{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header>
+ <div class="logo"><i></i>BlockPacks</div>
+ <nav role="tablist"><button class="btn" role="tab" data-n="resourcepack" aria-selected="true">Packs</button><button class="btn" role="tab" data-n="mod" aria-selected="false">Mods</button><button class="btn" role="tab" data-n="shader" aria-selected="false">Shaders</button><button class="btn" role="tab" data-n="datapack" aria-selected="false">Datapacks</button><button class="btn" role="tab" data-n="skins" aria-selected="false">Skins</button><button class="btn" role="tab" data-n="servers" aria-selected="false">Servers</button><button class="btn" role="tab" data-n="guide" aria-selected="false">Install guide</button><button class="btn" role="tab" data-n="edit" aria-selected="false">Pack editor</button></nav>
+ <div class="vpill">Main version 1.8.9</div>
+</header>
+<main>
+<section id="finder">
+ <h1>Packs, mods and shaders for 1.8.9, and every version after.</h1>
+ <p class="lead">Live results from Modrinth, sorted by downloads. Download anything you find. Texture packs can also open in the editor or layer on top of another pack.</p>
+ <div class="bar">
+  <input type="search" id="q" placeholder="Search: faithful, pvp, optifine, sodium…" aria-label="Search packs">
+  <select id="sort" aria-label="Sort"><option value="downloads">Most downloaded</option><option value="follows">Most followed</option><option value="relevance">Best match</option><option value="newest">Newest</option><option value="updated">Recently updated</option></select>
+ </div>
+ <div class="chips" id="chips"></div>
+ <div class="chips" id="modes" aria-label="Source and game mode"></div>
+ <div class="chips" id="cats" aria-label="Categories and resolution"></div>
+ <div class="bar"><button class="btn" id="rnd">Surprise me</button><button class="btn" id="view">List view</button><button class="btn" id="mapb" hidden>Find maps on the web</button><span class="count" id="count"></span></div>
+ <div id="grid"></div><div id="more">Loading packs…</div>
+</section>
+
+<section id="editor" hidden>
+ <div id="ed">
+  <div class="pn bev">
+   <h2>Pack</h2>
+   <label>Name<input id="pname" value="My Pack"></label>
+   <label>Description<input id="pdesc" value="Made with BlockPacks"></label>
+   <label>Game version<select id="pfmt"><option value="1" selected>1.8.9 (pack format 1)</option><option value="3">1.12.2 (3)</option><option value="6">1.16.5 (6)</option><option value="15">1.20.1 (15)</option><option value="34">1.21 (34)</option><option value="46">1.21.4 (46)</option><option value="55">1.21.5 (55)</option></select></label>
+   <label>Custom pack format<input id="pcf" type="number" min="1" placeholder="optional, overrides above"></label>
+   <div class="tools"><button class="btn go" id="new">New pack</button><button class="btn" id="imp">Import .zip</button></div>
+   <button class="btn am" id="ovb">Add overlay .zip</button><input type="file" id="ovf" accept=".zip" hidden><input type="file" id="file" accept=".zip" hidden><input type="file" id="rep" accept="image/png" hidden>
+   <h2>Textures</h2>
+   <input id="flt" placeholder="Filter textures" aria-label="Filter textures">
+   <div id="list" class="bev"></div><small id="lay" style="color:var(--mu)"></small>
+   <label>Gamemode starter set<select id="gms"><option value="bridge">Bridge</option><option value="bedwars">Bedwars</option><option value="uhc">UHC</option><option value="combat">Combat</option></select></label><button class="btn" id="gmb">Add starter set</button>
+   <label>Add a texture<input id="npath" list="paths" placeholder="blocks/stone"></label>
+   <datalist id="paths"></datalist>
+   <div class="tools"><select id="nsize"><option>16</option><option>32</option><option>64</option><option>128</option></select><button class="btn" id="add">Add</button></div>
+   <button class="btn am" id="exp">Export pack .zip</button>
+  </div>
+  <div class="stage bev" id="stage">
+   <div class="empty" id="empty"><b>No pack open</b>Start a new pack, drop a .zip here, or press Edit on any pack in the finder.<br><br><button class="btn go" id="resume" hidden>Resume last pack</button></div>
+   <div class="cw" id="cwrap" hidden><canvas id="cv"></canvas><div class="grid" id="gr"></div></div>
+  </div>
+  <div class="pn bev">
+   <h2>Tools</h2>
+   <div class="tools" id="tools"><button class="btn" data-t="pen" aria-pressed="true">Pencil</button><button class="btn" data-t="er" aria-pressed="false">Eraser</button><button class="btn" data-t="fill" aria-pressed="false">Fill</button><button class="btn" data-t="pick" aria-pressed="false">Picker</button><button class="btn" data-t="line" aria-pressed="false">Line</button><button class="btn" data-t="rect" aria-pressed="false">Rectangle</button></div>
+   <input type="color" id="col" value="#4fd8d0" aria-label="Colour"><div class="sw" id="sw"></div>
+   <label>Zoom<input type="range" id="zoom" min="2" max="48" value="20"></label>
+   <div class="tools"><button class="btn" id="undo">Undo</button><button class="btn" id="gridb">Grid</button></div>
+   <div class="tools"><button class="btn" id="mir" aria-pressed="false">Mirror draw</button><button class="btn" id="icon">Pack icon…</button></div><input type="file" id="icf" accept="image/*" hidden>
+   <div class="tools3"><button class="btn" data-x="fh" title="Flip horizontal">Flip H</button><button class="btn" data-x="fv" title="Flip vertical">Flip V</button><button class="btn" data-x="rot" title="Rotate 90 degrees">Rotate</button><button class="btn" data-x="lt">Lighter</button><button class="btn" data-x="dk">Darker</button><button class="btn" data-x="inv">Invert</button></div>
+   <button class="btn" id="repb">Replace image…</button><button class="btn" id="dlp">Save texture as PNG</button><canvas id="skp" width="16" height="32" hidden></canvas><canvas id="tile" width="96" height="96"></canvas><small style="color:var(--mu)">3×3 tile preview</small>
+   <small id="info" style="color:var(--mu)"></small>
+  </div>
+ </div>
+</section>
+<section id="skins" hidden>
+ <h1>Skins for any player.</h1>
+ <p class="lead">Look up a skin by username, open it in the editor, or start from a blank one. The editor shows a live preview as you paint.</p>
+ <div class="bar"><input type="search" id="sq" placeholder="Minecraft username…" aria-label="Username"><button class="btn go" id="sgo">Look up</button><button class="btn" id="sup">Open a .png skin</button><button class="btn" id="snew">Blank skin</button><input type="file" id="sfile" accept="image/png" hidden></div>
+ <div class="chips" id="sfeat"></div><div id="sgrid"></div>
+</section>
+<section id="servers" hidden>
+ <h1>Servers to join on 1.8.9.</h1>
+ <p class="lead">Live status for popular servers. Paste any address to check it, then copy the IP.</p>
+ <div class="bar"><input type="search" id="vq" placeholder="play.example.net" aria-label="Server address"><button class="btn go" id="vgo">Check server</button><button class="btn" id="vrf">Refresh all</button></div>
+ <div id="vgrid"></div>
+</section>
+<section id="guide" hidden></section>
+</main>
+<dialog id="dlg" class="bev"></dialog>
+<div id="toast" class="bev"></div>
+
+<script>
+const $=s=>document.querySelector(s),API='https://api.modrinth.com/v2';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)};
+const FT=['resourcepack','mod','shader','datapack'];
+const tab=n=>{const sec=FT.includes(n)?'finder':n;['finder','editor','guide','skins','servers'].forEach(id=>$('#'+id).hidden=id!=sec);document.querySelectorAll('nav .btn').forEach(b=>b.setAttribute('aria-selected',b.dataset.n==n));
+ if(n=='guide')renderGuide();if(n=='skins')skinsInit();if(n=='servers')loadServers();
+ if(FT.includes(n)&&n!=st.type){if(n=='datapack'&&st.ver=='1.8.9')st.ver=ALLV[0]||'';else if(st.type=='datapack')st.ver='1.8.9';st.type=n;st.src='mr';st.gm='';st.cats.clear();st.fav=false;chips();load(true)}};
+document.querySelectorAll('nav .btn').forEach(b=>b.onclick=()=>tab(b.dataset.n));
+
+/* ---------- Finder ---------- */
+const COMPAT=['1.6.4','1.7.2','1.7.4','1.7.5','1.7.10','1.8','1.8.1','1.8.2','1.8.3','1.8.4','1.8.5','1.8.6','1.8.7','1.8.8','1.8.9'];
+const GM=['hypixel','bridge','bedwars','skywars','uhc','duels','sumo','practice','pit','overlay'];
+let VERS=['1.8.9','1.7.10','1.12.2','1.16.5','1.20.1','1.21.1',''],ALLV=[];
+const CATS=['combat','vanilla-like','simplistic','realistic','themed','decoration','tweaks','utility','cursed','gui','8x-','16x','32x','64x','128x','256x','512x+'];
+const CATSBY={resourcepack:CATS,mod:['forge','fabric','neoforge','quilt','optimization','utility','library','adventure','technology','magic','minigame','decoration'],datapack:['adventure','game-mechanics','magic','minigame','mobs','technology','utility','worldgen','library','decoration'],shader:['iris','optifine','vanilla','cartoon','realistic','semi-realistic','fantasy','vibrant','potato','low','medium','high']};
+const TT={resourcepack:'Texture packs for 1.8.9, and every version after.',mod:'Mods for 1.8.9, and every version after.',shader:'Shaders for 1.8.9, and every version after.',datapack:'Datapacks for 1.13 and newer.'};
+const TL={resourcepack:'packs',mod:'mods',shader:'shaders',datapack:'datapacks'};
+let st={q:'',sort:'downloads',ver:'1.8.9',cats:new Set(),fav:false,compat:true,src:'mr',type:'resourcepack',gm:'',off:0,total:0,busy:false,done:false,goal:1000,gen:0};
+const FAV=()=>{try{return JSON.parse(localStorage.getItem('bp-fav')||'{}')}catch(e){return{}}};
+const setFAV=o=>{try{localStorage.setItem('bp-fav',JSON.stringify(o))}catch(e){toast('Favorites cannot be saved in this browser')}};
+function modes(){const P=st.type=='resourcepack',B=(a,k,l,on)=>`<button class="chip" data-${a}="${k}" aria-pressed="${on}">${l}</button>`,S='<span class="sep"></span>';
+ $('#modes').hidden=!P;$('#modes').innerHTML=(P?[['mr','Modrinth'],['gh','GitHub']].map(([k,l])=>B('s',k,l,st.src==k)).join('')+S+`<button class="chip" id="cmp" aria-pressed="${st.compat}" title="Packs for 1.6 to 1.8.8 also load on 1.8.9">+ 1.6–1.8.x compatible</button>`+S+GM.map(g=>B('g',g,g,st.gm==g)).join(''):'');
+ const rl=()=>{st.fav=false;chips();load(true)},q=(a,f)=>$('#modes').querySelectorAll(`[data-${a}]`).forEach(b=>b.onclick=()=>f(b.dataset[a]));
+ q('s',t=>{st.src=t;rl()});q('g',g=>{st.gm=st.gm==g?'':g;rl()});
+ if(P)$('#cmp').onclick=()=>{st.compat=!st.compat;rl()}}
+async function ghSearch(){const q=[st.gm,st.q,st.ver,'minecraft pack'].filter(Boolean).join(' '),r=await (await fetch(`https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=stars&per_page=100&page=${Math.floor(st.off/100)+1}`)).json();
+ if(!r.items)throw 0;return{total_hits:Math.min(r.total_count,1000),hits:r.items.map(x=>({project_id:'gh:'+x.full_name,title:x.name,author:x.owner.login,description:x.description||'GitHub repository',icon_url:x.owner.avatar_url,downloads:x.stargazers_count,versions:[],display_categories:['github',...(x.topics||[]).slice(0,2)],gh:1}))}}
+function chips(){modes();$('#mapb').hidden=st.type!='datapack';$('h1').textContent=TT[st.type];
+ $('#chips').innerHTML=VERS.map(v=>`<button class="chip${v=='1.8.9'?' main':''}" data-v="${v}" aria-pressed="${!st.fav&&st.ver==v}">${v=='1.8.9'?'1.8.9 · main':v||'All versions'}</button>`).join('')+
+  `<select class="more" id="vsel" aria-label="Other versions"><option value="">More versions…</option>${ALLV.map(v=>`<option>${v}</option>`).join('')}</select><span class="sep"></span><button class="chip fav" id="favb" aria-pressed="${st.fav}">♥ Favorites (${Object.keys(FAV()).length})</button>`;
+ $('#vsel').value=VERS.includes(st.ver)?'':st.ver;
+ $('#chips').querySelectorAll('.chip[data-v]').forEach(b=>b.onclick=()=>{st.ver=b.dataset.v;st.fav=false;chips();load(true)});
+ $('#vsel').onchange=e=>{if(e.target.value){st.ver=e.target.value;st.fav=false;chips();load(true)}};
+ $('#favb').onclick=()=>{st.fav=!st.fav;chips();load(true)};
+ $('#cats').innerHTML=CATSBY[st.type].map(c=>`<button class="chip" data-c="${c}" aria-pressed="${st.cats.has(c)}">${c}</button>`).join('');
+ $('#cats').querySelectorAll('button').forEach(b=>b.onclick=()=>{const c=b.dataset.c;st.cats.has(c)?st.cats.delete(c):st.cats.add(c);st.fav=false;chips();load(true)})}
+const ago=d=>{const n=Math.round((Date.now()-new Date(d))/864e5);return n<1?'today':n<31?n+'d ago':n<365?Math.round(n/30)+'mo ago':Math.round(n/365)+'y ago'};
+const link=h=>h.gh?'https://github.com/'+h.project_id.slice(3):`https://modrinth.com/${h.project_type||'resourcepack'}/${h.slug||h.project_id}`;
+function card(h){const d=document.createElement('article');d.className='card bev';
+ const img=h.featured_gallery||(h.gallery||[])[0];const vs=(h.versions||[]).filter(v=>/^\d+(\.\d+)*$/.test(v));const has189=vs.includes('1.8.9'),fav=!!FAV()[h.project_id];
+ d.innerHTML=`${img?`<img class="ban" src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">`:''}<div class="top">${h.icon_url?`<img src="${esc(h.icon_url)}" alt="" loading="lazy">`:'<div class="ph"></div>'}<div><h3><a href="${link(h)}" target="_blank" rel="noopener">${esc(h.title)}</a></h3><small>by ${esc(h.author)}</small></div></div>
+ <p>${esc(h.description)}</p>
+ <div class="tags">${has189?'<span class="v">1.8.9</span>':vs.some(v=>COMPAT.includes(v))&&(h.project_type||'resourcepack')=='resourcepack'?'<span class="v">works on 1.8.9</span>':''}${(h.display_categories||h.categories||[]).slice(0,3).map(c=>`<span>${esc(c)}</span>`).join('')}<span>${h.gh?'GitHub':vs.length+' versions'}</span>${h.date_modified?`<span>updated ${ago(h.date_modified)}</span>`:''}</div>
+ <div class="row"><button class="btn go">Download</button><button class="btn am">Edit</button><button class="btn" title="Layer this pack on top of the open pack">Overlay</button><button class="btn heart" aria-pressed="${fav}" aria-label="Favorite">♥</button><span class="n">${h.gh?'★ ':''}${Intl.NumberFormat('en',{notation:'compact'}).format(h.downloads)}</span></div>`;
+ const [dl,ed,ov,hb]=d.querySelectorAll('button');if((h.project_type||'resourcepack')!='resourcepack')ed.hidden=ov.hidden=true;dl.onclick=()=>getFile(h.project_id).then(f=>f?(gt=h.project_type||'resourcepack',window.open(f.url,'_blank'),toast('Downloading. Need help installing it? Open the Install guide tab.')):toast('No file found'));
+ ed.onclick=async()=>{toast('Loading pack…');try{const f=await getFile(h.project_id);if(!f)return toast('No file found');const b=await (await fetch(f.url)).arrayBuffer();await openZip(b,h.title);tab('edit')}catch(e){toast('Could not load it here. Download the pack and drop the .zip into the editor.')}};
+ ov.onclick=async()=>{toast('Layering pack…');try{const f=await getFile(h.project_id);if(!f)return toast('No file found');await overlay(await (await fetch(f.url)).arrayBuffer(),h.title);tab('edit')}catch(e){toast('Could not fetch it here. Download it and use Add overlay .zip in the editor.')}};
+ hb.onclick=()=>{const o=FAV(),on=!o[h.project_id];if(on)o[h.project_id]={...h,versions:(h.versions||[]).slice(-40)};else delete o[h.project_id];setFAV(o);hb.setAttribute('aria-pressed',on);$('#favb').textContent=`♥ Favorites (${Object.keys(o).length})`;if(!on&&st.fav)d.remove()};
+ d.querySelectorAll('.ban,.top img').forEach(x=>x.onclick=()=>detail(h));
+ $('#grid').append(d)}
+async function getFile(id){if(id.startsWith('gh:'))return{url:`https://github.com/${id.slice(3)}/archive/HEAD.zip`};for(const v of [st.ver,'']){const a=await (await fetch(`${API}/project/${id}/version`+(v?`?game_versions=${encodeURIComponent(JSON.stringify([v]))}`:''))).json();
+ if(a.length)return a[0].files.find(f=>f.primary)||a[0].files[0]}}
+async function load(reset){
+ if(reset){st.gen++;st.busy=false;st.off=0;st.done=false;st.goal=2000;$('#grid').innerHTML=''}
+ if(st.fav){const f=Object.values(FAV());f.forEach(card);st.done=true;$('#count').innerHTML=`<b>${f.length}</b> favorites <button class=\"chip\" id=\"cpf\">Copy list</button>`;$('#cpf').onclick=()=>navigator.clipboard.writeText(f.map(h=>`${h.title} - ${link(h)}`).join('\n')).then(()=>toast('Favorites copied'));$('#more').textContent=f.length?'':'Press the heart on any pack to save it here.';return}
+ if(st.busy||st.done)return;st.busy=true;let err=false;const g=st.gen;
+ const f=[['project_type:'+st.type]];if(st.ver)f.push(st.ver=='1.8.9'&&st.compat&&st.type=='resourcepack'?COMPAT.map(v=>'versions:'+v):['versions:'+st.ver]);st.cats.forEach(c=>f.push(['categories:'+c]));
+ try{const d=st.src=='gh'?await ghSearch():await (await fetch(`${API}/search?query=${encodeURIComponent((st.gm+' '+st.q).trim())}&facets=${encodeURIComponent(JSON.stringify(f))}&index=${st.sort}&limit=100&offset=${st.off}`)).json();
+  if(g!=st.gen)return;st.total=d.total_hits;st.off+=d.hits.length;if(!d.hits.length||st.off>=d.total_hits)st.done=true;d.hits.forEach(card);
+  $('#count').innerHTML=`<b>${st.total.toLocaleString()}</b> ${TL[st.type]}${st.ver?' for '+st.ver:''} · ${st.off.toLocaleString()} loaded`}
+ catch(e){if(g!=st.gen)return;err=true;st.done=true;$('#more').textContent='Could not load results. Check your connection. GitHub search is rate limited, so wait a minute and retry.'}
+ st.busy=false;if(!err)$('#more').textContent=st.done?'End of results':'Scroll for more';
+ if(!err&&!st.done&&(st.off<st.goal||$('#more').getBoundingClientRect().top<innerHeight))load()}
+new IntersectionObserver(e=>e[0].isIntersecting&&load(),{rootMargin:'600px'}).observe($('#more'));
+let qt;$('#q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{st.q=e.target.value;st.fav=false;chips();load(true)},350)};
+$('#sort').onchange=e=>{st.sort=e.target.value;load(true)};
+chips();load(true);
+fetch(API+'/tag/game_version').then(r=>r.json()).then(t=>{ALLV=t.filter(v=>v.version_type=='release').sort((a,b)=>new Date(b.date)-new Date(a.date)).map(v=>v.version);
+ VERS=['1.8.9',...ALLV.filter(v=>v!='1.8.9').slice(0,6),'1.7.10','1.12.2',''];chips()}).catch(()=>{});
+
+/* ---------- Editor ---------- */
+const cv=$('#cv'),cx=cv.getContext('2d',{willReadFrequently:true});
+let zip=null,cur=null,hist=[],tool='pen',down=false,last=null,start=null,mir=false,layers=[];
+const idb=(m,k,v)=>new Promise((res,rej)=>{const r=indexedDB.open('bp',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onerror=rej;r.onsuccess=()=>{const o=r.result.transaction('s',m).objectStore('s'),q=m=='readwrite'?o.put(v,k):o.get(k);q.onsuccess=()=>res(q.result);q.onerror=rej}});
+let kt;const keep=()=>{clearTimeout(kt);kt=setTimeout(async()=>{try{await idb('readwrite','last',{blob:await zip.generateAsync({type:'blob'}),name:$('#pname').value})}catch(e){}},1500)};
+const COMMON=['blocks/stone','blocks/dirt','blocks/grass_top','blocks/cobblestone','blocks/planks_oak','blocks/log_oak','blocks/sand','blocks/glass','blocks/obsidian','blocks/diamond_ore','blocks/netherrack','blocks/tnt_side','items/diamond_sword','items/diamond_pickaxe','items/bow_standby','items/apple','items/stick','items/diamond'];
+$('#paths').innerHTML=COMMON.map(c=>`<option value="${c}">`).join('');
+$('#sw').innerHTML=['#000000','#ffffff','#7f7f7f','#4a4a4a','#8b5a2b','#5d8a3a','#7cc04a','#3f76e4','#4fd8d0','#9b7be0','#d94f4f','#f0a030','#f5e050','#c7c7c7','#2b1d0e','#e87ca8'].map(c=>`<button style="background:${c}" data-c="${c}" aria-label="${c}"></button>`).join('');
+$('#sw').onclick=e=>{if(e.target.dataset.c)$('#col').value=e.target.dataset.c};
+$('#tools').onclick=e=>{const t=e.target.dataset.t;if(!t)return;tool=t;$('#tools').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==t))};
+const meta=()=>JSON.stringify({pack:{pack_format:+($('#pcf').value||$('#pfmt').value),description:$('#pdesc').value}},null,2);
+const show=on=>{$('#empty').hidden=on;$('#cwrap').hidden=!on};
+const texList=()=>Object.keys(zip.files).filter(n=>/\.png$/i.test(n)&&/textures\//.test(n)).sort();
+function renderList(){if(!zip)return;keep();const f=$('#flt').value.toLowerCase();
+ $('#list').innerHTML=texList().filter(n=>n.toLowerCase().includes(f)).slice(0,500).map(n=>`<div data-p="${esc(n)}" class="${n==cur?'on':''}" title="${esc(n)}">${esc(n.split('textures/').pop())}</div>`).join('')||'<div>No textures yet</div>'}
+$('#flt').oninput=renderList;
+$('#list').onclick=e=>e.target.dataset.p&&pick(e.target.dataset.p);
+async function openZip(buf,name){layers=[];$('#lay').textContent='';zip=await JSZip.loadAsync(buf);$('#pname').value=name||'My Pack';
+ const m=zip.file(/pack\.mcmeta$/i)[0];if(m)try{const j=JSON.parse(await m.async('string'));$('#pdesc').value=typeof j.pack.description=='string'?j.pack.description:'';if([...$('#pfmt').options].some(o=>o.value==j.pack.pack_format))$('#pfmt').value=j.pack.pack_format}catch(e){}
+ cur=null;show(false);renderList();const t=texList();if(t.length)pick(t[0]);toast(t.length+' textures loaded')}
+async function pick(p){cur=p;const img=await createImageBitmap(await zip.file(p).async('blob'));
+ cv.width=img.width;cv.height=img.height;cx.clearRect(0,0,cv.width,cv.height);cx.drawImage(img,0,0);hist=[];
+ $('#zoom').value=Math.max(2,Math.min(48,Math.floor(520/Math.max(img.width,img.height))));fit();show(true);renderList();prev();$('#info').textContent=`${img.width}×${img.height} px`}
+function fit(){const z=+$('#zoom').value;cv.style.width=cv.width*z+'px';cv.style.height=cv.height*z+'px';$('#gr').style.backgroundSize=z+'px '+z+'px'}
+$('#zoom').oninput=fit;$('#gridb').onclick=()=>$('#gr').hidden=!$('#gr').hidden;
+const save=()=>{prev();cv.toBlob(b=>{zip.file(cur,b);keep()})};
+const px=e=>{const r=cv.getBoundingClientRect();return[Math.floor((e.clientX-r.left)*cv.width/r.width),Math.floor((e.clientY-r.top)*cv.height/r.height)]};
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function dot(x,y,m){if(mir&&!m)dot(cv.width-1-x,y,1);if(x<0||y<0||x>=cv.width||y>=cv.height)return;if(tool=='er')cx.clearRect(x,y,1,1);else{cx.fillStyle=$('#col').value;cx.fillRect(x,y,1,1)}}
+function line(a,b){let[x0,y0]=a,[x1,y1]=b,dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,e=dx+dy;
+ for(;;){dot(x0,y0);if(x0==x1&&y0==y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
+function flood(x,y){const w=cv.width,h=cv.height,im=cx.getImageData(0,0,w,h),d=im.data,i0=(y*w+x)*4,t=d.slice(i0,i0+4),[r,g,b]=rgb($('#col').value);
+ if(t[0]==r&&t[1]==g&&t[2]==b&&t[3]==255)return;const s=[[x,y]];
+ while(s.length){const[a,c]=s.pop();if(a<0||c<0||a>=w||c>=h)continue;const i=(c*w+a)*4;if(d[i]!=t[0]||d[i+1]!=t[1]||d[i+2]!=t[2]||d[i+3]!=t[3])continue;d[i]=r;d[i+1]=g;d[i+2]=b;d[i+3]=255;s.push([a+1,c],[a-1,c],[a,c+1],[a,c-1])}
+ cx.putImageData(im,0,0)}
+const shape=t=>t=='line'||t=='rect';
+function rect(a,b){const[x0,x1]=[a[0],b[0]].sort((m,n)=>m-n),[y0,y1]=[a[1],b[1]].sort((m,n)=>m-n);for(let x=x0;x<=x1;x++){dot(x,y0);dot(x,y1)}for(let y=y0;y<=y1;y++){dot(x0,y);dot(x1,y)}}
+cv.onpointerdown=e=>{if(!cur)return;cv.setPointerCapture(e.pointerId);hist.push(cx.getImageData(0,0,cv.width,cv.height));if(hist.length>60)hist.shift();
+ const p=px(e);if(tool=='pick'){const d=cx.getImageData(p[0],p[1],1,1).data;$('#col').value='#'+[...d.slice(0,3)].map(v=>v.toString(16).padStart(2,'0')).join('');hist.pop();return}
+ if(tool=='fill'){flood(...p);save();return}down=true;last=start=p;if(!shape(tool))line(p,p)};
+cv.onpointermove=e=>{if(!down)return;const p=px(e);if(shape(tool)){cx.putImageData(hist[hist.length-1],0,0);tool=='line'?line(start,p):rect(start,p)}else{line(last,p);last=p}prev()};
+cv.onpointerup=()=>{if(down){down=false;save()}};
+function undo(){if(!hist.length||!cur)return;const d=hist.pop();cv.width=d.width;cv.height=d.height;cx.putImageData(d,0,0);fit();save()}
+$('#undo').onclick=undo;addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key=='z'&&!$('#editor').hidden){e.preventDefault();undo()}});
+$('#new').onclick=()=>{zip=new JSZip();layers=[];$('#lay').textContent='';cur=null;$('#pname').value='My Pack';show(false);renderList();toast('New pack ready. Add a texture to start.')};
+$('#add').onclick=()=>{if(!zip)$('#new').click();let p=$('#npath').value.trim().replace(/\.png$/i,'');if(!p)return toast('Enter a texture path, like blocks/stone');
+ const s=+$('#nsize').value,c=document.createElement('canvas');c.width=c.height=s;const path='assets/minecraft/textures/'+p+'.png';
+ c.toBlob(b=>{zip.file(path,b);renderList();pick(path)})};
+$('#imp').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{const f=e.target.files[0];if(f)try{await openZip(await f.arrayBuffer(),f.name.replace(/\.zip$/i,''))}catch(x){toast('That file is not a valid zip')}};
+$('#repb').onclick=()=>cur?$('#rep').click():toast('Pick a texture first');
+$('#rep').onchange=async e=>{const f=e.target.files[0];if(!f)return;const i=await createImageBitmap(f);hist.push(cx.getImageData(0,0,cv.width,cv.height));cv.width=i.width;cv.height=i.height;cx.drawImage(i,0,0);fit();save();$('#info').textContent=`${i.width}×${i.height} px`};
+$('#exp').onclick=async()=>{if(!zip)return toast('Nothing to export yet');const m=zip.file(/pack\.mcmeta$/i)[0];zip.file(m?m.name:'pack.mcmeta',meta());
+ const b=await zip.generateAsync({type:'blob'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=($('#pname').value||'pack')+'.zip';a.click();toast('Exported. Put it in your resourcepacks folder.')};
+const sg=$('#stage');sg.ondragover=e=>e.preventDefault();sg.ondrop=async e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)try{await openZip(await f.arrayBuffer(),f.name.replace(/\.zip$/i,''))}catch(x){toast('That file is not a valid zip')}};
+
+function prev(){const k=$('#skp');k.hidden=!(cv.width==64&&(cv.height==64||cv.height==32));if(!k.hidden){const x=k.getContext('2d');x.clearRect(0,0,16,32);front(x,cv)}const t=$('#tile'),c=t.getContext('2d');c.imageSmoothingEnabled=false;c.clearRect(0,0,96,96);if(!cv.width)return;for(let i=0;i<3;i++)for(let j=0;j<3;j++)c.drawImage(cv,i*32,j*32,32,32)}
+$('#mir').onclick=e=>{mir=!mir;e.target.setAttribute('aria-pressed',mir)};
+document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(!cur)return;hist.push(cx.getImageData(0,0,cv.width,cv.height));const k=b.dataset.x,w=cv.width,h=cv.height,t=document.createElement('canvas');t.width=w;t.height=h;t.getContext('2d').drawImage(cv,0,0);
+ if(k=='fh'||k=='fv'||k=='rot'){if(k=='rot'){cv.width=h;cv.height=w;fit()}cx.save();cx.clearRect(0,0,cv.width,cv.height);
+  k=='fh'?(cx.translate(w,0),cx.scale(-1,1)):k=='fv'?(cx.translate(0,h),cx.scale(1,-1)):(cx.translate(h,0),cx.rotate(Math.PI/2));cx.drawImage(t,0,0);cx.restore()}
+ else{const im=cx.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4)for(let j=0;j<3;j++)d[i+j]=k=='inv'?255-d[i+j]:Math.max(0,Math.min(255,d[i+j]*(k=='lt'?1.12:.88)));cx.putImageData(im,0,0)}save()});
+$('#icon').onclick=()=>$('#icf').click();
+$('#icf').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!zip)$('#new').click();const i=await createImageBitmap(f),c=document.createElement('canvas');c.width=c.height=128;c.getContext('2d').drawImage(i,0,0,128,128);c.toBlob(b=>{zip.file('pack.png',b);toast('Pack icon set')})};
+
+async function overlay(buf,name){if(!zip){zip=new JSZip();show(false)}
+ const o=await JSZip.loadAsync(buf),m=o.file(/pack\.mcmeta$/i)[0],pre=m?m.name.replace(/pack\.mcmeta$/i,''):'',bm=zip.file(/pack\.mcmeta$/i)[0],bp=bm?bm.name.replace(/pack\.mcmeta$/i,''):'';let n=0;
+ for(const f of Object.values(o.files)){if(f.dir||!f.name.startsWith(pre))continue;const r=f.name.slice(pre.length);if(/^pack\.(mcmeta|png)$/i.test(r))continue;zip.file(bp+r,await f.async('blob'));n++}
+ layers.push(name);$('#lay').textContent='Overlays on top: '+layers.join(' → ');renderList();if(cur&&zip.file(cur))pick(cur);toast(n+' files layered from '+name)}
+$('#ovb').onclick=()=>$('#ovf').click();
+$('#ovf').onchange=async e=>{const f=e.target.files[0];if(f)try{await overlay(await f.arrayBuffer(),f.name.replace(/\.zip$/i,''))}catch(x){toast('That file is not a valid zip')}};
+const GMS={bridge:['blocks/hardened_clay_stained_red','blocks/hardened_clay_stained_blue','blocks/wool_colored_red','blocks/wool_colored_blue','blocks/glass_red','blocks/glass_blue','items/golden_apple','items/diamond_sword'],bedwars:['blocks/wool_colored_white','blocks/end_stone','blocks/obsidian','blocks/glass','blocks/planks_oak','blocks/ladder','items/ender_pearl','items/fireball','items/golden_apple'],uhc:['items/golden_apple','items/bow_standby','items/fishing_rod_uncast','items/diamond_sword','items/lava_bucket','items/arrow'],combat:['items/diamond_sword','items/iron_sword','items/stone_sword','items/bow_standby','items/golden_apple','items/arrow']};
+$('#gmb').onclick=async()=>{if(!zip)$('#new').click();const c=document.createElement('canvas');c.width=c.height=16;const b=await new Promise(r=>c.toBlob(r));let first;
+ for(const p of GMS[$('#gms').value]){const path='assets/minecraft/textures/'+p+'.png';if(!zip.file(path))zip.file(path,b);first=first||path}renderList();pick(first);toast('Starter set added. Draw on each texture, then export.')};
+
+/* ---------- Install guide ---------- */
+const OS={Windows:'%appdata%\\.minecraft',macOS:'~/Library/Application Support/minecraft',Linux:'~/.minecraft'};
+const GD={
+ resourcepack:{t:'Install a texture pack',f:'resourcepacks',s:['Download the pack as a .zip and leave it zipped.','Open Minecraft, then Options → Resource Packs → Open Pack Folder. Or paste the folder path above into your file explorer.','Drop the .zip into that folder. It shows up in the left list in game.','Click it to move it to the right list, then press Done. Minecraft reloads the textures.','Using overlays? Put the overlay above your main pack in the right list, because the top pack wins. You can also merge them into one pack in the editor tab.'],n:'1.8.9 uses pack format 1. Packs made for 1.6 to 1.8.x load fine on 1.8.9. Newer packs may not.'},
+ mod:{t:'Install a mod',f:'mods',s:['Check the mod page for its game version and loader. 1.8.9 mods use Forge. Newer versions use Fabric, NeoForge or Quilt.','Install the loader once. Run its installer for your exact game version, then launch that profile one time.','Download the mod .jar and leave it as a .jar.','Drop it in the mods folder above. Add any library mods the page lists, such as Fabric API.','Launch the loader profile and open the Mods menu in game to confirm it loaded.'],n:'Check a server rules before using client mods. Some servers ban them.'},
+ datapack:{t:'Install a datapack',f:'saves',s:['Datapacks need Minecraft 1.13 or newer, so they do not work on 1.8.9.','Download the datapack as a .zip and leave it zipped.','Open your world folder: the path above, then your world name, then datapacks. Or use Singleplayer → Edit → Open World Folder.','Drop the .zip into the datapacks folder, then open the world, or run /reload if it is already open.','Run /datapack list to confirm it is enabled.'],n:'Datapack pages list the exact game version they need.'},
+ shader:{t:'Install a shader pack',f:'shaderpacks',s:['On 1.8.9 install OptiFine for 1.8.9. On newer versions use Iris with Sodium, or OptiFine.','Launch the game once so the shaderpacks folder exists.','Open Options → Video Settings → Shaders → Shaders Folder, or use the path above. Drop the .zip in.','Pick the shader in the list and press Done.','If your frame rate drops, start with packs tagged potato or low.'],n:'Shaders need a decent graphics card. Leave the .zip zipped.'}};
+const FIX=[['My pack does not show up','Either it is in the wrong folder, or the .zip has another folder inside it. Open the zip: pack.mcmeta must sit at the top level, not inside a subfolder.'],['It says the pack was made for another version','That is only a warning. Packs for 1.8.x usually still work on 1.8.9, so press Yes.'],['Textures look purple and black','The pack is missing textures for your version, or an overlay is covering the main pack. Move the overlay down or remove it.'],['The game crashes after adding a mod','The mod is for a different game version or loader, or a library mod is missing. Remove the newest .jar and launch again.'],['The Shaders button is greyed out','OptiFine or Iris is not installed for this game version. Install it first, then reopen the video settings.']];
+let gt='resourcepack',gos=/Mac/i.test(navigator.platform)?'macOS':/Linux/i.test(navigator.platform)?'Linux':'Windows';
+function renderGuide(){const g=GD[gt],path=g?OS[gos]+(gos=='Windows'?'\\':'/')+g.f:'';
+ $('#guide').innerHTML=`<h1>How to install</h1><p class="lead">Basic steps for 1.8.9 and newer versions. Keep downloads zipped, or as .jar for mods.</p>
+ <div class="chips">${[['resourcepack','Texture packs'],['mod','Mods'],['shader','Shaders'],['datapack','Datapacks'],['fix','Troubleshooting']].map(([k,l])=>`<button class="chip" data-k="${k}" aria-pressed="${gt==k}">${l}</button>`).join('')}<span class="sep"></span>${Object.keys(OS).map(o=>`<button class="chip" data-o="${o}" aria-pressed="${gos==o}">${o}</button>`).join('')}</div>
+ <div class="gd bev pn">${g?`<h2>${g.t}</h2><div class="path"><code>${esc(path)}</code><button class="btn" id="cpp">Copy path</button></div><ol>${g.s.map(x=>`<li>${x}</li>`).join('')}</ol><small>${g.n}</small>`:FIX.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`;
+ $('#guide').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{gt=b.dataset.k;renderGuide()});
+ $('#guide').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{gos=b.dataset.o;renderGuide()});
+ const c=$('#cpp');if(c)c.onclick=()=>navigator.clipboard.writeText(path).then(()=>toast('Path copied'))}
+$('#rnd').onclick=()=>{const c=[...document.querySelectorAll('#grid .card')];if(!c.length)return;const x=c[Math.floor(Math.random()*c.length)];x.scrollIntoView({behavior:'smooth',block:'center'});x.animate([{outline:'3px solid #4fd8d0'},{outline:'3px solid #4fd8d000'}],{duration:1800})};
+addEventListener('keydown',e=>{if($('#editor').hidden||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;const m={p:'pen',e:'er',f:'fill',i:'pick',l:'line',r:'rect'}[e.key];if(m)document.querySelector(`[data-t="${m}"]`).click()});
+
+function detail(h){const vs=(h.versions||[]).filter(v=>/^\d+(\.\d+)*$/.test(v)),g=(h.gallery||[]).slice(0,8);
+ $('#dlg').innerHTML=`<div class="dh"><h2>${esc(h.title)}</h2><button class="btn" id="dx">Close</button></div><p>${esc(h.description)}</p><div class="tags">${(h.categories||h.display_categories||[]).map(c=>`<span>${esc(c)}</span>`).join('')}</div>${g.length?`<div class="gal">${g.map(u=>`<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`:''}<small style="color:var(--mu)">Versions: ${vs.slice(-40).join(', ')||'not listed'}</small><div class="row"><a class="btn go" href="${link(h)}" target="_blank" rel="noopener">Open page</a></div>`;
+ $('#dx').onclick=()=>$('#dlg').close();$('#dlg').showModal()}
+$('#view').onclick=e=>{const l=$('#grid').classList.toggle('list');e.target.textContent=l?'Grid view':'List view'};
+addEventListener('keydown',e=>{if(e.key=='/'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!$('#finder').hidden){e.preventDefault();$('#q').focus()}});
+idb('readonly','last').then(r=>{if(r&&r.blob){$('#resume').hidden=false;$('#resume').onclick=async()=>openZip(await r.blob.arrayBuffer(),r.name)}}).catch(()=>{});
+
+/* ---------- Maps, skins, servers ---------- */
+$('#mapb').onclick=()=>window.open('https://duckduckgo.com/?q='+encodeURIComponent('minecraft map '+st.q+' site:planetminecraft.com'),'_blank');
+$('#dlp').onclick=()=>cur&&cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=cur.split('/').pop();a.click()});
+function front(c,src,ox=0){const L=src.height==64,P=[[8,8,4,0,8,8],[20,20,4,8,8,12],[44,20,0,8,4,12],L?[36,52,12,8,4,12]:[44,20,12,8,4,12,1],[4,20,4,20,4,12],L?[20,52,8,20,4,12]:[4,20,8,20,4,12,1],[40,8,4,0,8,8]];
+ if(L)P.push([20,36,4,8,8,12],[44,36,0,8,4,12],[52,52,12,8,4,12],[4,36,4,20,4,12],[4,52,8,20,4,12]);
+ P.forEach(([sx,sy,dx,dy,w,h,f])=>{c.save();if(f){c.translate(ox+dx+w,dy);c.scale(-1,1)}else c.translate(ox+dx,dy);c.drawImage(src,sx,sy,w,h,0,0,w,h);c.restore()})}
+const FEAT=['Notch','jeb_','Dinnerbone','Grumm','Dream','Philza','Ranboo','Sapnap'];
+const LS=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const loadImg=u=>new Promise((res,rej)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=rej;i.src=u});
+async function skinOf(n){try{const r=await (await fetch('https://api.ashcon.app/mojang/v2/user/'+encodeURIComponent(n))).json();if(r.textures&&r.textures.skin&&r.textures.skin.data)return 'data:image/png;base64,'+r.textures.skin.data}catch(e){}
+ return 'https://crafatar.com/skins/'+encodeURIComponent(n)}
+async function editSkin(b,name){zip=new JSZip();layers=[];$('#lay').textContent='';$('#pname').value=name+' skin';$('#pdesc').value='Custom skin';const path='assets/minecraft/textures/entity/steve.png';zip.file(path,b);cur=null;show(false);renderList();await pick(path);tab('edit');toast('Skin opened. Export the pack to replace the default skin, or save the texture as a PNG.')}
+async function addSkin(name){let img;try{img=await loadImg(await skinOf(name))}catch(e){toast('No skin found for '+name);return false}
+ const d=document.createElement('article');d.className='card bev';d.innerHTML=`<canvas class="sk" width="16" height="32"></canvas><h3>${esc(name)}</h3><div class="row"><button class="btn am">Edit skin</button><button class="btn">Download</button></div>`;
+ const c=d.querySelector('canvas').getContext('2d');front(c,img);
+ const [ed,dl]=d.querySelectorAll('button'),mk=()=>{const k=document.createElement('canvas');k.width=img.width;k.height=img.height;k.getContext('2d').drawImage(img,0,0);return new Promise(r=>k.toBlob(r))};
+ ed.onclick=async()=>editSkin(await mk(),name);dl.onclick=async()=>{const a=document.createElement('a');a.href=URL.createObjectURL(await mk());a.download=name+'.png';a.click()};
+ $('#sgrid').prepend(d);return true}
+async function lookup(n){n=n.trim();if(!n)return;if(await addSkin(n))try{localStorage.setItem('bp-skins',JSON.stringify([n,...LS('bp-skins',[]).filter(x=>x!=n)].slice(0,12)))}catch(e){}}
+function skinsInit(){if($('#sgrid').children.length)return;$('#sfeat').innerHTML=FEAT.map(n=>`<button class="chip">${n}</button>`).join('');
+ $('#sfeat').querySelectorAll('button').forEach(b=>b.onclick=()=>lookup(b.textContent));LS('bp-skins',['Notch','jeb_','Dinnerbone']).slice().reverse().forEach(addSkin)}
+$('#sgo').onclick=()=>lookup($('#sq').value);$('#sq').onkeydown=e=>e.key=='Enter'&&lookup(e.target.value);
+$('#sup').onclick=()=>$('#sfile').click();$('#sfile').onchange=e=>{const f=e.target.files[0];if(f)editSkin(f,f.name.replace(/\.png$/i,''))};
+$('#snew').onclick=()=>{const k=document.createElement('canvas');k.width=k.height=64;k.toBlob(b=>editSkin(b,'My'))};
+const SRV=[['Hypixel','mc.hypixel.net','Bedwars, Skywars, Bridge'],['Minemen Club','minemen.club','Practice PvP'],['CubeCraft','play.cubecraft.net','Minigames'],['The Hive','play.hivemc.com','Minigames'],['Wynncraft','play.wynncraft.com','RPG'],['Mineplex','mineplex.com','Minigames'],['Jartex Network','jartexnetwork.com','Minigames']];
+async function srv(name,addr,tag,top){const d=document.createElement('article');d.className='card bev';
+ d.innerHTML=`<div class="top"><div class="ph"></div><div><h3>${esc(name)}</h3><small>${esc(addr)}</small></div></div><p>Checking…</p><div class="tags"></div><div class="row"><button class="btn go">Copy IP</button></div>`;
+ top?$('#vgrid').prepend(d):$('#vgrid').append(d);d.querySelector('button').onclick=()=>navigator.clipboard.writeText(addr).then(()=>toast('Copied '+addr));const p=d.querySelector('p');
+ try{const r=await (await fetch('https://api.mcsrvstat.us/3/'+encodeURIComponent(addr))).json();
+  if(r.icon)d.querySelector('.ph').outerHTML=`<img src="${esc(r.icon)}" alt="">`;
+  p.innerHTML=r.online?`<span style="color:var(--dia)">● Online</span> · ${r.players?r.players.online:0}/${r.players?r.players.max:'?'} players<br>${esc(((r.motd&&r.motd.clean)||[]).join(' ').trim().slice(0,90))}`:'<span style="color:#e87c7c">● Offline or unreachable</span>';
+  d.querySelector('.tags').innerHTML=(tag?`<span>${esc(tag)}</span>`:'')+(r.version?`<span class="v">${esc(r.version)}</span>`:'')}
+ catch(e){p.textContent='Could not check status'}}
+function loadServers(){if($('#vgrid').children.length)return;SRV.forEach(([n,a,t])=>srv(n,a,t))}
+$('#vgo').onclick=()=>{const q=$('#vq').value.trim();if(q)srv(q,q,'',true)};$('#vq').onkeydown=e=>e.key=='Enter'&&$('#vgo').click();
+$('#vrf').onclick=()=>{$('#vgrid').innerHTML='';loadServers()};
+</script></body></html>
