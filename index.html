@@ -77,6 +77,7 @@ a.btn{text-decoration:none;display:inline-block;color:inherit}
 .sk{width:128px;height:256px;image-rendering:pixelated;align-self:center;background:var(--lo);border:2px solid #0e1014}
 #skp{image-rendering:pixelated;width:96px;height:192px;background:var(--lo);border:2px solid #0e1014;align-self:center}
 nav{flex-wrap:wrap}
+[hidden]{display:none!important}
 @media(max-width:960px){#ed{grid-template-columns:1fr}header{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
@@ -158,7 +159,7 @@ const $=s=>document.querySelector(s),API='https://api.modrinth.com/v2';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)};
 const FT=['resourcepack','mod','shader','datapack'];
-const tab=n=>{const sec=FT.includes(n)?'finder':n;['finder','editor','guide','skins','servers'].forEach(id=>$('#'+id).hidden=id!=sec);document.querySelectorAll('nav .btn').forEach(b=>b.setAttribute('aria-selected',b.dataset.n==n));
+const tab=n=>{const sec=FT.includes(n)?'finder':n=='edit'?'editor':n;['finder','editor','guide','skins','servers'].forEach(id=>$('#'+id).hidden=id!=sec);document.querySelectorAll('nav .btn').forEach(b=>b.setAttribute('aria-selected',b.dataset.n==n));
  if(n=='guide')renderGuide();if(n=='skins')skinsInit();if(n=='servers')loadServers();
  if(FT.includes(n)&&n!=st.type){if(n=='datapack'&&st.ver=='1.8.9')st.ver=ALLV[0]||'';else if(st.type=='datapack')st.ver='1.8.9';st.type=n;st.src='mr';st.gm='';st.cats.clear();st.fav=false;chips();load(true)}};
 document.querySelectorAll('nav .btn').forEach(b=>b.onclick=()=>tab(b.dataset.n));
@@ -333,20 +334,29 @@ function front(c,src,ox=0){const L=src.height==64,P=[[8,8,4,0,8,8],[20,20,4,8,8,
  P.forEach(([sx,sy,dx,dy,w,h,f])=>{c.save();if(f){c.translate(ox+dx+w,dy);c.scale(-1,1)}else c.translate(ox+dx,dy);c.drawImage(src,sx,sy,w,h,0,0,w,h);c.restore()})}
 const FEAT=['Notch','jeb_','Dinnerbone','Grumm','Dream','Philza','Ranboo','Sapnap'];
 const LS=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
-const loadImg=u=>new Promise((res,rej)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=rej;i.src=u});
-async function skinOf(n){try{const r=await (await fetch('https://api.ashcon.app/mojang/v2/user/'+encodeURIComponent(n))).json();if(r.textures&&r.textures.skin&&r.textures.skin.data)return 'data:image/png;base64,'+r.textures.skin.data}catch(e){}
- return 'https://crafatar.com/skins/'+encodeURIComponent(n)}
+const tmo=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(r,ms))]);
+const loadImg=(u,cors=true)=>new Promise((res,rej)=>{const i=new Image();if(cors)i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=rej;i.src=u});
+async function skinImg(n){const e=encodeURIComponent(n),J=u=>tmo(fetch(u).then(r=>r.json()),7000);
+ const [a,b]=await Promise.allSettled([J('https://api.ashcon.app/mojang/v2/user/'+e),J('https://playerdb.co/api/player/minecraft/'+e)]);
+ const A=a.value||{},B=(b.value&&b.value.data&&b.value.data.player)||{},id=B.raw_id||String(A.uuid||'').replace(/-/g,''),u=[];
+ if(A.textures&&A.textures.skin&&A.textures.skin.data)u.push('data:image/png;base64,'+A.textures.skin.data);
+ if(B.skin_texture)u.push(B.skin_texture.replace(/^http:/,'https:'));
+ if(id)u.push('https://api.mineatar.io/skin/'+id,'https://mc-heads.net/skin/'+id,'https://crafatar.com/skins/'+id);
+ u.push('https://minotar.net/skin/'+e,'https://mc-heads.net/skin/'+e);
+ for(const x of u)try{return await tmo(loadImg(x),7000)}catch(y){}
+ for(const x of u)try{const i=await tmo(loadImg(x,false),7000);i.blocked=x;return i}catch(y){}
+ throw (a.status=='fulfilled'||b.status=='fulfilled')&&!id?'nf':'net'}
 async function editSkin(b,name){zip=new JSZip();layers=[];$('#lay').textContent='';$('#pname').value=name+' skin';$('#pdesc').value='Custom skin';const path='assets/minecraft/textures/entity/steve.png';zip.file(path,b);cur=null;show(false);renderList();await pick(path);tab('edit');toast('Skin opened. Export the pack to replace the default skin, or save the texture as a PNG.')}
-async function addSkin(name){let img;try{img=await loadImg(await skinOf(name))}catch(e){toast('No skin found for '+name);return false}
+async function addSkin(name){let img;try{img=await skinImg(name)}catch(e){toast(e=='nf'?'No player named '+name+' was found.':'Could not reach the skin services for '+name+'. Check your connection and try again.');return false}
  const d=document.createElement('article');d.className='card bev';d.innerHTML=`<canvas class="sk" width="16" height="32"></canvas><h3>${esc(name)}</h3><div class="row"><button class="btn am">Edit skin</button><button class="btn">Download</button></div>`;
  const c=d.querySelector('canvas').getContext('2d');front(c,img);
  const [ed,dl]=d.querySelectorAll('button'),mk=()=>{const k=document.createElement('canvas');k.width=img.width;k.height=img.height;k.getContext('2d').drawImage(img,0,0);return new Promise(r=>k.toBlob(r))};
- ed.onclick=async()=>editSkin(await mk(),name);dl.onclick=async()=>{const a=document.createElement('a');a.href=URL.createObjectURL(await mk());a.download=name+'.png';a.click()};
+ ed.onclick=async()=>{let b;try{b=await mk()}catch(e){return toast('That skin source blocks editing. Use Download, then Open a .png skin.')}editSkin(b,name)};dl.onclick=async()=>{if(img.blocked)return window.open(img.blocked,'_blank');const a=document.createElement('a');a.href=URL.createObjectURL(await mk());a.download=name+'.png';a.click()};
  $('#sgrid').prepend(d);return true}
 async function lookup(n){n=n.trim();if(!n)return;if(await addSkin(n))try{localStorage.setItem('bp-skins',JSON.stringify([n,...LS('bp-skins',[]).filter(x=>x!=n)].slice(0,12)))}catch(e){}}
 function skinsInit(){if($('#sgrid').children.length)return;$('#sfeat').innerHTML=FEAT.map(n=>`<button class="chip">${n}</button>`).join('');
  $('#sfeat').querySelectorAll('button').forEach(b=>b.onclick=()=>lookup(b.textContent));LS('bp-skins',['Notch','jeb_','Dinnerbone']).slice().reverse().forEach(addSkin)}
-$('#sgo').onclick=()=>lookup($('#sq').value);$('#sq').onkeydown=e=>e.key=='Enter'&&lookup(e.target.value);
+$('#sgo').onclick=()=>lookup($('#sq').value);$('#sq').onkeydown=e=>{if(e.key=='Enter')lookup(e.target.value)};
 $('#sup').onclick=()=>$('#sfile').click();$('#sfile').onchange=e=>{const f=e.target.files[0];if(f)editSkin(f,f.name.replace(/\.png$/i,''))};
 $('#snew').onclick=()=>{const k=document.createElement('canvas');k.width=k.height=64;k.toBlob(b=>editSkin(b,'My'))};
 const SRV=[['Hypixel','mc.hypixel.net','Bedwars, Skywars, Bridge'],['Minemen Club','minemen.club','Practice PvP'],['CubeCraft','play.cubecraft.net','Minigames'],['The Hive','play.hivemc.com','Minigames'],['Wynncraft','play.wynncraft.com','RPG'],['Mineplex','mineplex.com','Minigames'],['Jartex Network','jartexnetwork.com','Minigames']];
@@ -359,6 +369,6 @@ async function srv(name,addr,tag,top){const d=document.createElement('article');
   d.querySelector('.tags').innerHTML=(tag?`<span>${esc(tag)}</span>`:'')+(r.version?`<span class="v">${esc(r.version)}</span>`:'')}
  catch(e){p.textContent='Could not check status'}}
 function loadServers(){if($('#vgrid').children.length)return;SRV.forEach(([n,a,t])=>srv(n,a,t))}
-$('#vgo').onclick=()=>{const q=$('#vq').value.trim();if(q)srv(q,q,'',true)};$('#vq').onkeydown=e=>e.key=='Enter'&&$('#vgo').click();
+$('#vgo').onclick=()=>{const q=$('#vq').value.trim();if(q)srv(q,q,'',true)};$('#vq').onkeydown=e=>{if(e.key=='Enter')$('#vgo').click()};
 $('#vrf').onclick=()=>{$('#vgrid').innerHTML='';loadServers()};
 </script></body></html>
